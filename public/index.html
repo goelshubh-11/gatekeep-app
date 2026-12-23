@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gatekeep — Event Check-in</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#171331">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gatekeep">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="/jsQR.js"></script>
+<style>
+  :root{
+    --bg-1:#171331; --bg-2:#211A42;
+    --panel:#241D45; --panel-2:#2C2452;
+    --line:#3D3468;
+    --paper:#F4F1FC; --muted:#A79EC9;
+    --accent:#F3AA5F; --accent-ink:#241205; --accent-dim:#5B3E22;
+    --teal:#5FD9C4; --teal-dim:#1C4B44;
+    --green:#4FE39A; --green-dim:#123B2C;
+    --red:#FF8794; --red-dim:#421F2B;
+    --blue:#8CB8FF; --blue-dim:#1E3358;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 12% -8%, #362A63 0%, transparent 42%),
+      radial-gradient(circle at 100% 0%, #22406B 0%, transparent 38%),
+      linear-gradient(180deg, var(--bg-1), var(--bg-2));
+    background-attachment:fixed;
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .shell{max-width:1040px;margin:0 auto;padding:20px 18px 60px;}
+  header.top{display:flex;align-items:center;justify-content:space-between;padding:6px 2px 22px;
+    border-bottom:1px solid var(--line);margin-bottom:22px;flex-wrap:wrap;gap:14px;}
+  .brand{display:flex;align-items:center;gap:10px;cursor:pointer;}
+  .brand-mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg, var(--accent), var(--teal));
+    display:flex;align-items:center;justify-content:center;color:var(--accent-ink);font-weight:700;
+    font-family:'Space Grotesk',sans-serif;font-size:16px;box-shadow:0 4px 18px -4px rgba(243,170,95,.5);}
+  .brand-text .t1{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:17px;letter-spacing:.2px;}
+  .brand-text .t2{font-size:11.5px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;}
+  .header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .whoami{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
+    border-radius:11px;padding:7px 12px;font-size:12.5px;}
+  .role-pill{padding:2px 8px;border-radius:20px;font-size:10.5px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;}
+  .role-pill.admin{background:var(--teal-dim);color:var(--teal);}
+  .role-pill.employee{background:var(--blue-dim);color:var(--blue);}
+  .role-pill.scanner{background:var(--accent-dim);color:var(--accent);}
+  .logout-btn{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:8px;
+    padding:5px 10px;font-size:11.5px;cursor:pointer;font-family:'Space Grotesk',sans-serif;}
+  .logout-btn:hover{border-color:var(--red);color:var(--red);}
+  nav.tabs{display:flex;gap:6px;background:var(--panel);padding:4px;border-radius:11px;border:1px solid var(--line);flex-wrap:wrap;}
+  nav.tabs button{appearance:none;border:none;background:transparent;color:var(--muted);
+    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;padding:8px 15px;border-radius:8px;
+    cursor:pointer;transition:.15s;letter-spacing:.2px;}
+  nav.tabs button.active{background:linear-gradient(135deg, var(--accent), #F0C089);color:var(--accent-ink);}
+  nav.tabs button:not(.active):hover{color:var(--paper);}
+  .view{display:none;} .view.active{display:block;animation:fade .25s ease;}
+  .screen{display:none;} .screen.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+  .panel{background:linear-gradient(180deg, var(--panel), var(--panel-2));border:1px solid var(--line);
+    border-radius:var(--radius);padding:22px;margin-bottom:18px;box-shadow:0 10px 30px -18px rgba(0,0,0,.6);}
+  .panel h2{font-family:'Space Grotesk',sans-serif;font-size:15px;margin:0 0 4px;letter-spacing:.2px;}
+  .panel .sub{color:var(--muted);font-size:13px;margin:0 0 18px;line-height:1.55;}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px;}
+  .stat{background:linear-gradient(180deg, var(--panel), var(--panel-2));border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px 18px;}
+  .stat .num{font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700;}
+  .stat .lbl{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;margin-top:2px;}
+  .stat.accent .num{color:var(--accent);} .stat.green .num{color:var(--green);}
+  label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px;font-weight:500;}
+  input[type=text],input[type=email],input[type=password],select.plainselect,textarea{
+    width:100%;background:#1B1636;border:1px solid var(--line);color:var(--paper);border-radius:10px;
+    padding:10px 12px;font-family:'Inter',sans-serif;font-size:14px;outline:none;transition:.15s;}
+  input:focus,textarea:focus,select.plainselect:focus{border-color:var(--accent);}
+  textarea{resize:vertical;min-height:100px;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.6;}
+  .field{margin-bottom:14px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+  @media(max-width:640px){.row2,.row3{grid-template-columns:1fr;}}
+  button.btn{appearance:none;border:none;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-weight:600;
+    font-size:13.5px;padding:11px 20px;border-radius:10px;transition:.15s;}
+  .btn-primary{background:linear-gradient(135deg, var(--accent), #F0C089);color:var(--accent-ink);}
+  .btn-primary:hover{filter:brightness(1.06);transform:translateY(-1px);}
+  .btn-ghost{background:transparent;color:var(--paper);border:1px solid var(--line);}
+  .btn-ghost:hover{border-color:var(--muted);}
+  .btn-teal{background:var(--teal-dim);color:var(--teal);border:1px solid #2c6b60;}
+  .btn-danger{background:var(--red-dim);color:var(--red);border:1px solid #6b2c39;}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;}
+  button.btn:disabled{opacity:.5;cursor:not-allowed;}
+  #teamTableWrap,#rosterTableWrap,#membersTableWrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  table{width:100%;min-width:560px;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;color:var(--muted);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.4px;
+    padding:8px 10px;border-bottom:1px solid var(--line);}
+  td{padding:10px 10px;border-bottom:1px solid #2a2350;vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+  .pill-unused{background:var(--panel-2);color:var(--muted);border:1px solid var(--line);}
+  .pill-used{background:var(--green-dim);color:var(--green);}
+  .pill-fail{background:var(--red-dim);color:var(--red);}
+  .tok{color:var(--muted);font-size:11.5px;}
+  .icon-btn{background:transparent;border:1px solid var(--line);color:var(--paper);border-radius:7px;padding:5px 10px;
+    font-size:11.5px;cursor:pointer;font-family:'Space Grotesk',sans-serif;}
+  .icon-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .icon-btn.danger:hover{border-color:var(--red);color:var(--red);}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:30px 10px;}
+  .scan-wrap{position:relative;width:100%;max-width:420px;margin:0 auto;border-radius:18px;overflow:hidden;
+    background:#000;border:1px solid var(--line);}
+  .scan-wrap video{width:100%;display:block;}
+  .scan-frame{position:absolute;inset:0;pointer-events:none;}
+  .scan-frame .box{position:absolute;top:14%;left:14%;right:14%;bottom:14%;border:2px solid var(--accent);
+    border-radius:16px;box-shadow:0 0 0 2000px rgba(10,6,26,.4);}
+  .scan-frame .box::before{content:"";position:absolute;left:0;right:0;height:2px;
+    background:linear-gradient(90deg, transparent, var(--accent), transparent);
+    box-shadow:0 0 12px var(--accent);animation:scanline 2s linear infinite;}
+  @keyframes scanline{0%{top:0;}50%{top:100%;}100%{top:0;}}
+  .result-panel{border-radius:var(--radius);padding:26px 22px;text-align:center;margin-top:16px;border:1px solid var(--line);transition:.2s;}
+  .result-panel.state-idle{background:var(--panel);color:var(--muted);}
+  .result-panel.state-verified{background:linear-gradient(180deg, var(--green-dim), #0e2a1f);border-color:#1f6b4d;}
+  .result-panel.state-used{background:linear-gradient(180deg, var(--red-dim), #33141d);border-color:#7a3244;}
+  .result-panel.state-invalid{background:var(--panel-2);border-color:var(--line);}
+  .result-panel .rtitle{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;margin-bottom:4px;}
+  .result-panel.state-verified .rtitle{color:var(--green);} .result-panel.state-used .rtitle{color:var(--red);}
+  .result-panel .rsub{font-size:14px;color:var(--paper);opacity:.9;}
+  .result-panel .rmeta{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted);margin-top:10px;}
+  .result-panel .scan-next{margin-top:16px;}
+  .manual-row{display:flex;gap:8px;margin-top:14px;}
+  .manual-row input{flex:1;}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel-2);
+    border:1px solid var(--line);color:var(--paper);padding:10px 18px;border-radius:10px;font-size:13px;
+    box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:50;opacity:0;pointer-events:none;transition:.25s;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
+  .footnote{color:var(--muted);font-size:11.5px;line-height:1.6;margin-top:6px;}
+  .code-block{background:#140F2C;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+    font-family:'JetBrains Mono',monospace;font-size:12px;color:#CFC8EE;overflow-x:auto;white-space:pre;}
+  .kv{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;padding:9px 0;border-bottom:1px solid #2a2350;}
+  .kv:last-child{border-bottom:none;}
+  .kv span:first-child{color:var(--muted);flex-shrink:0;}
+  .kv .val{font-family:'JetBrains Mono',monospace;font-size:12px;word-break:break-all;text-align:right;}
+  .copy-row{display:flex;align-items:center;gap:8px;}
+  .center-screen{min-height:80vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+  .auth-box{width:360px;max-width:100%;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px;}
+  .auth-box .brand-mark{margin:0 auto 14px;width:44px;height:44px;font-size:18px;}
+  .auth-box h3{font-family:'Space Grotesk',sans-serif;margin:0 0 4px;text-align:center;}
+  .auth-box p{color:var(--muted);font-size:13px;margin:0 0 18px;text-align:center;}
+  .auth-toggle{display:flex;background:var(--panel-2);border-radius:10px;padding:3px;margin-bottom:18px;}
+  .auth-toggle button{flex:1;background:transparent;border:none;color:var(--muted);padding:8px;border-radius:8px;
+    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:12.5px;cursor:pointer;}
+  .auth-toggle button.active{background:var(--accent);color:var(--accent-ink);}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(10,6,26,.6);display:flex;align-items:center;
+    justify-content:center;z-index:90;padding:20px;}
+  .modal-box{width:360px;max-width:100%;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;}
+  .modal-box h3{font-family:'Space Grotesk',sans-serif;margin:0 0 4px;font-size:16px;}
+  .modal-box p{color:var(--muted);font-size:12.5px;margin:0 0 16px;}
+  .event-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:6px;}
+  .event-card{background:linear-gradient(180deg, var(--panel), var(--panel-2));border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px;cursor:pointer;transition:.15s;}
+  .event-card:hover{border-color:var(--accent);transform:translateY(-2px);}
+  .event-card .ename{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;margin-bottom:8px;}
+  .event-card .estats{display:flex;gap:10px;font-size:11.5px;color:var(--muted);}
+  .add-event-card{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;
+    background:transparent;border:2px dashed var(--line);border-radius:var(--radius);padding:18px;cursor:pointer;
+    color:var(--muted);transition:.15s;min-height:96px;}
+  .add-event-card:hover{border-color:var(--accent);color:var(--accent);}
+  .add-event-card .plus{font-size:26px;line-height:1;}
+  .back-link{background:transparent;border:none;color:var(--muted);cursor:pointer;font-family:'Space Grotesk',sans-serif;
+    font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:16px;}
+  .back-link:hover{color:var(--paper);}
+  .otp-boxes{display:flex;gap:8px;justify-content:center;margin-bottom:16px;}
+
+  /* ================= MOBILE ================= */
+  @media(max-width:560px){
+    .shell{padding:14px 12px 48px;}
+    header.top{flex-direction:column;align-items:stretch;gap:12px;padding:4px 0 16px;}
+    .brand{justify-content:center;}
+    .header-right{justify-content:center;width:100%;}
+    .whoami{justify-content:center;flex:1;}
+    nav.tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;justify-content:flex-start;
+      scrollbar-width:none;}
+    nav.tabs::-webkit-scrollbar{display:none;}
+    nav.tabs button{flex:0 0 auto;white-space:nowrap;padding:8px 12px;font-size:12.5px;}
+    .panel{padding:16px;margin-bottom:14px;}
+    .stats{grid-template-columns:1fr 1fr;gap:8px;}
+    .stat{padding:12px 14px;}
+    .stat .num{font-size:22px;}
+    .btn-row{flex-direction:column;align-items:stretch;}
+    .btn-row .btn{width:100%;}
+    .manual-row{flex-direction:column;}
+    .event-grid{grid-template-columns:1fr;}
+    .otp-boxes{gap:6px;}
+    .auth-box,.modal-box{padding:20px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== AUTH SCREEN ===================== -->
+<div class="screen active" id="screen-auth">
+  <div class="center-screen">
+    <div class="auth-box">
+      <div class="brand-mark">GK</div>
+      <h3 id="authTitle">Welcome to Gatekeep</h3>
+      <p id="authSub">Log in or create an account to continue.</p>
+
+      <div class="auth-toggle" id="authToggle">
+        <button class="active" data-mode="login">Log in</button>
+        <button data-mode="signup">Sign up</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="loginForm">
+        <div class="field"><label>Email or username</label><input type="text" id="loginIdentifier"></div>
+        <div class="field"><label>Password</label><input type="password" id="loginPassword"></div>
+        <button class="btn btn-primary" style="width:100%;" id="loginBtn">Log in</button>
+        <div class="footnote" id="loginError"></div>
+      </div>
+
+      <!-- SIGNUP STEP 1: name + email -->
+      <div id="signupStep1" style="display:none;">
+        <div class="field"><label>Your name</label><input type="text" id="suName" placeholder="Full name"></div>
+        <div class="field"><label>Email</label><input type="email" id="suEmail" placeholder="you@college.edu"></div>
+        <button class="btn btn-primary" style="width:100%;" id="suSendOtpBtn">Send verification code</button>
+        <div class="footnote" id="suStep1Error"></div>
+      </div>
+
+      <!-- SIGNUP STEP 2: OTP -->
+      <div id="signupStep2" style="display:none;">
+        <p style="margin-top:-8px;">Enter the 6-digit code sent to <strong id="suEmailShown"></strong></p>
+        <div class="field"><input type="text" id="suOtp" maxlength="6" placeholder="123456" style="text-align:center;font-size:22px;letter-spacing:8px;font-family:'JetBrains Mono',monospace;"></div>
+        <button class="btn btn-primary" style="width:100%;" id="suVerifyOtpBtn">Verify code</button>
+        <div class="footnote" id="suStep2Error"></div>
+      </div>
+
+      <!-- SIGNUP STEP 3: password -->
+      <div id="signupStep3" style="display:none;">
+        <div class="field"><label>Create a password</label><input type="password" id="suPass1"></div>
+        <div class="field"><label>Re-enter password</label><input type="password" id="suPass2"></div>
+        <button class="btn btn-primary" style="width:100%;" id="suFinishBtn">Create account</button>
+        <div class="footnote" id="suStep3Error"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== LANDING SCREEN (event list) ===================== -->
+<div class="screen" id="screen-landing">
+  <div class="shell">
+    <header class="top">
+      <div class="brand" id="landingBrand">
+        <div class="brand-mark">GK</div>
+        <div class="brand-text"><div class="t1">Gatekeep</div><div class="t2">Your events</div></div>
+      </div>
+      <div class="header-right">
+        <div class="whoami"><span id="whoamiUser2">—</span><span class="role-pill" id="whoamiRole2">—</span></div>
+        <button class="logout-btn" id="logoutBtn2">Log out</button>
+      </div>
+    </header>
+
+    <div class="btn-row" id="landingAdminButtons" style="margin-bottom:18px;display:none;">
+      <button class="btn btn-teal" id="teamDetailsBtn">Team Details</button>
+    </div>
+
+    <div id="landingEmpty" class="panel" style="display:none;">
+      <div class="empty">Sorry, No events for you!</div>
+    </div>
+
+    <div class="event-grid" id="eventGrid"></div>
+  </div>
+</div>
+
+<!-- ===================== TEAM DETAILS SCREEN (admin only) ===================== -->
+<div class="screen" id="screen-team">
+  <div class="shell">
+    <header class="top">
+      <div class="brand" id="teamBrand">
+        <div class="brand-mark">GK</div>
+        <div class="brand-text"><div class="t1">Gatekeep</div><div class="t2">Team Details</div></div>
+      </div>
+      <div class="header-right">
+        <div class="whoami"><span id="whoamiUser3">—</span><span class="role-pill admin">ADMIN</span></div>
+        <button class="logout-btn" id="logoutBtn3">Log out</button>
+      </div>
+    </header>
+    <button class="back-link" id="backFromTeam">&larr; Back to my events</button>
+
+    <div class="panel">
+      <h2>Admin secret key</h2>
+      <p class="sub">Required to rename an event, clear an event's data, or promote someone to admin. Only admins can set or change it.</p>
+      <div class="row3">
+        <div class="field" id="currentKeyField" style="display:none;"><label>Current key</label><input type="password" id="akCurrent"></div>
+        <div class="field"><label id="akNewLabel">Set secret key</label><input type="password" id="akNew"></div>
+        <div class="field"><label>&nbsp;</label><button class="btn btn-ghost" id="akSaveBtn">Save key</button></div>
+      </div>
+      <div class="footnote" id="akStatus"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Add someone to the directory</h2>
+      <p class="sub">Leave password blank to let them sign up and verify their own email — or set one now so they can log in immediately, no signup needed. Granting the Admin role here requires the admin secret key.</p>
+      <div class="row3">
+        <div class="field"><label>Name</label><input type="text" id="tdName"></div>
+        <div class="field"><label>Email</label><input type="email" id="tdEmail"></div>
+        <div class="field"><label>Global role</label>
+          <select class="plainselect" id="tdRole">
+            <option value="member">Member (no global rights)</option>
+            <option value="admin">Admin (full access, all events)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Set a password (optional)</label><input type="password" id="tdPassword" placeholder="Leave blank for them to sign up themselves"></div>
+        <div class="field"><label>&nbsp;</label><button class="btn btn-primary" id="tdAddBtn">Add to directory</button></div>
+      </div>
+      <div class="footnote" id="tdAddStatus"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Everyone in the directory</h2>
+      <p class="sub">This is the master list. Assign people to specific events from inside that event's Members tab.</p>
+      <div id="teamTableWrap"><div class="empty">Loading…</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== EVENT WORKSPACE SCREEN ===================== -->
+<div class="screen" id="screen-event">
+  <div class="shell">
+    <header class="top">
+      <div class="brand" id="eventBrand">
+        <div class="brand-mark">GK</div>
+        <div class="brand-text"><div class="t1" id="eventBrandName">Gatekeep</div><div class="t2">Event Entry Verification</div></div>
+      </div>
+      <div class="header-right">
+        <div class="whoami"><span id="whoamiUser">—</span><span class="role-pill" id="whoamiRole">—</span></div>
+        <button class="logout-btn" id="logoutBtn">Log out</button>
+      </div>
+    </header>
+    <button class="back-link" id="backFromEvent">&larr; Back to my events</button>
+
+    <nav class="tabs" id="mainTabs" style="margin-bottom:20px;">
+      <button class="active" data-view="admin" data-minrole="employee">Register</button>
+      <button data-view="scan" data-minrole="scanner">Gate Scanner</button>
+      <button data-view="roster" data-minrole="employee">Roster</button>
+      <button data-view="integrations" data-minrole="admin">Integrations</button>
+      <button data-view="members" data-minrole="employee">Members</button>
+    </nav>
+
+    <div class="view active" id="view-admin">
+      <div class="panel">
+        <h2>Current event</h2>
+        <p class="sub">Renaming requires the admin secret key.</p>
+        <div class="row2">
+          <div class="field"><label>Event name</label><input type="text" id="eventNameInput" placeholder="e.g. TechFest 2026"></div>
+          <div class="field"><label>&nbsp;</label><button class="btn btn-ghost" id="saveEventBtn">Rename event</button></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="num" id="statTotal">0</div><div class="lbl">Registered</div></div>
+        <div class="stat green"><div class="num" id="statUsed">0</div><div class="lbl">Checked in</div></div>
+        <div class="stat accent"><div class="num" id="statPending">0</div><div class="lbl">Not yet arrived</div></div>
+      </div>
+      <div class="panel">
+        <h2>Add a single registrant</h2>
+        <p class="sub">A pass is generated and the confirmation email with the QR code is sent automatically.</p>
+        <div class="row3">
+          <div class="field"><label>Full name</label><input type="text" id="oneName" placeholder="Aditi Rao"></div>
+          <div class="field"><label>College ID</label><input type="text" id="oneId" placeholder="21CS0142"></div>
+          <div class="field"><label>Email</label><input type="email" id="oneEmail" placeholder="aditi.rao@college.edu"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" id="addOneBtn">Generate pass &amp; email it</button></div>
+        <div class="footnote" id="oneStatus"></div>
+      </div>
+      <div class="panel">
+        <h2>Bulk import</h2>
+        <p class="sub">Paste one registrant per line as <span class="mono">name, id, email</span>.</p>
+        <div class="field"><textarea id="bulkText" placeholder="Aditi Rao, 21CS0142, aditi.rao@college.edu
+Rohan Mehta, 21CS0198, rohan.mehta@college.edu"></textarea></div>
+        <div class="btn-row"><button class="btn btn-primary" id="bulkAddBtn">Generate &amp; email all</button></div>
+        <div class="footnote" id="bulkStatus"></div>
+      </div>
+    </div>
+
+    <div class="view" id="view-scan">
+      <div class="panel">
+        <h2>Gate scanner</h2>
+        <p class="sub">Scanning pauses after each result so you can see it clearly, then resumes automatically.</p>
+        <div class="scan-wrap"><video id="video" playsinline autoplay muted></video><div class="scan-frame"><div class="box"></div></div></div>
+        <canvas id="canvas" style="display:none;"></canvas>
+        <div class="btn-row" style="justify-content:center;margin-top:14px;align-items:center;">
+          <button class="btn btn-ghost" id="camToggleBtn">Start camera</button>
+          <select id="camSelect" class="mono" style="display:none;background:#1B1636;color:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;"></select>
+        </div>
+        <div class="footnote" id="camDiag" style="text-align:center;"></div>
+        <div class="manual-row"><input type="text" id="manualToken" placeholder="Or type / paste the pass code manually"><button class="btn btn-primary" id="manualVerifyBtn">Verify</button></div>
+        <div class="result-panel state-idle" id="resultPanel">
+          <div class="rtitle" id="resultTitle">Awaiting scan</div>
+          <div class="rsub" id="resultSub">Start the camera or enter a code to verify entry.</div>
+          <div class="rmeta" id="resultMeta"></div>
+          <div class="scan-next" id="scanNextWrap" style="display:none;"><button class="btn btn-teal" id="scanNextBtn">Scan next now</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="view-roster">
+      <div class="panel">
+        <h2>Registrant roster</h2>
+        <div class="btn-row" style="margin-bottom:6px;">
+          <button class="btn btn-ghost" id="refreshRosterBtn">Refresh</button>
+          <button class="btn btn-ghost" id="exportCsvBtn">Export CSV</button>
+          <button class="btn btn-danger" id="resetEventBtn">Clear this event's data</button>
+        </div>
+        <div id="rosterTableWrap"><div class="empty">Loading roster…</div></div>
+      </div>
+    </div>
+
+    <div class="view" id="view-integrations">
+      <div class="panel">
+        <h2>Connect Microsoft Forms (Power Automate)</h2>
+        <p class="sub">Targets this event (<strong id="intEventName">—</strong>).</p>
+        <div class="kv"><span>Endpoint URL</span><div class="copy-row"><span class="val" id="intUrl">—</span><button class="icon-btn" id="copyUrl">Copy</button></div></div>
+        <div class="kv"><span>Method</span><div class="val">POST</div></div>
+        <div class="kv"><span>Header: Authorization</span><div class="copy-row"><span class="val" id="intKey">Bearer ••••••••</span><button class="icon-btn" id="revealKey">Show</button></div></div>
+        <div class="kv"><span>Header: x-event-id</span><div class="copy-row"><span class="val" id="intEventId">—</span><button class="icon-btn" id="copyEventId">Copy</button></div></div>
+        <div style="margin-top:16px;"><label>Request body (JSON)</label>
+          <div class="code-block">{
+  "name": "",
+  "id": "",
+  "email": ""
+}</div>
+        </div>
+        <p class="footnote">Sessions last 12 hours. For a long-running flow, use a dedicated employee account for this so refreshing its token doesn't log you out.</p>
+      </div>
+    </div>
+
+    <div class="view" id="view-members">
+      <div class="panel">
+        <h2>Event members</h2>
+        <p class="sub">Only people already in Team Details can be added here.</p>
+        <div class="row3">
+          <div class="field" style="grid-column:span 2;"><label>Person</label><select class="plainselect" id="memberPersonSelect"></select></div>
+          <div class="field"><label>Role for this event</label>
+            <select class="plainselect" id="memberRoleSelect">
+              <option value="employee">Employee (register, roster, scan)</option>
+              <option value="scanner">Scanner (gate scanner only)</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" id="memberAddBtn">Add to this event</button></div>
+        <div class="footnote" id="memberAddStatus"></div>
+      </div>
+      <div class="panel">
+        <h2>Currently assigned</h2>
+        <div id="membersTableWrap"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== admin-key confirm modal (reusable) ===================== -->
+<div class="modal-backdrop" id="adminKeyModal" style="display:none;">
+  <div class="modal-box">
+    <h3 id="akmTitle">Enter admin secret key</h3>
+    <p id="akmSub">This action requires the admin secret key.</p>
+    <div class="field"><input type="password" id="akmInput" placeholder="Secret key"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="akmConfirm" style="flex:1;">Confirm</button>
+      <button class="btn btn-ghost" id="akmCancel">Cancel</button>
+    </div>
+    <div class="footnote" id="akmError"></div>
+  </div>
+</div>
+
+<!-- ===================== new event modal ===================== -->
+<div class="modal-backdrop" id="newEventModal" style="display:none;">
+  <div class="modal-box">
+    <h3>Create a new event</h3>
+    <p>Starts a fresh, empty roster.</p>
+    <div class="field"><input type="text" id="newEventName" placeholder="e.g. Alumni Meet 2027"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="newEventCreate" style="flex:1;">Create event</button>
+      <button class="btn btn-ghost" id="newEventCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let TOKEN = localStorage.getItem('gk_token') || '';
+let IS_ADMIN = localStorage.getItem('gk_is_admin') === 'true';
+let IS_SUPER_ADMIN = localStorage.getItem('gk_is_super_admin') === 'true';
+let USERNAME = localStorage.getItem('gk_username') || '';
+let CURRENT_EVENT = null; // full event object incl. myRole
+let EVENTS_CACHE = [];
+let TEAM_CACHE = [];
+let ME_ID = localStorage.getItem('gk_me_id') || '';
+
+function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id !== 'screen-event') stopCamera();
+}
+
+async function api(path, opts={}, includeEvent=false){
+  const headers = { 'Content-Type':'application/json', 'Authorization': 'Bearer '+TOKEN, ...(opts.headers||{}) };
+  if(includeEvent && CURRENT_EVENT) headers['x-event-id'] = CURRENT_EVENT.id;
+  const res = await fetch(path, { ...opts, headers });
+  if(res.status === 401){ doLogout('Your session expired — please log in again.'); throw new Error('unauthorized'); }
+  if(!res.ok){ const t = await res.json().catch(()=>({error:res.statusText})); throw new Error(t.error || res.statusText); }
+  const ct = res.headers.get('content-type') || '';
+  return ct.includes('application/json') ? res.json() : res.text();
+}
+
+/* ================= AUTH SCREEN ================= */
+document.querySelectorAll('#authToggle button').forEach(b=>b.addEventListener('click', ()=>{
+  document.querySelectorAll('#authToggle button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  const login = b.dataset.mode === 'login';
+  document.getElementById('loginForm').style.display = login ? 'block' : 'none';
+  document.getElementById('signupStep1').style.display = login ? 'none' : 'block';
+  document.getElementById('signupStep2').style.display = 'none';
+  document.getElementById('signupStep3').style.display = 'none';
+}));
+
+document.getElementById('loginBtn').addEventListener('click', async ()=>{
+  const identifier = document.getElementById('loginIdentifier').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const err = document.getElementById('loginError'); err.textContent = '';
+  if(!identifier || !password){ err.textContent = 'Enter both fields.'; return; }
+  try{
+    const res = await fetch('/api/auth/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({identifier, password})});
+    const data = await res.json();
+    if(!res.ok){ err.textContent = data.error || 'Login failed.'; return; }
+    completeLogin(data.token, data.username, data.isAdmin, data.isSuperAdmin);
+  }catch(e){ err.textContent = 'Could not reach the server.'; }
+});
+document.getElementById('loginPassword').addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('loginBtn').click(); });
+
+let signupToken = null, signupEmail = '';
+document.getElementById('suSendOtpBtn').addEventListener('click', async ()=>{
+  const name = document.getElementById('suName').value.trim();
+  const email = document.getElementById('suEmail').value.trim();
+  const err = document.getElementById('suStep1Error'); err.textContent = '';
+  if(!name || !email.includes('@')){ err.textContent = 'Enter your name and a valid email.'; return; }
+  const btn = document.getElementById('suSendOtpBtn'); btn.disabled = true; btn.textContent = 'Sending…';
+  try{
+    const res = await fetch('/api/auth/signup', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name, email})});
+    const data = await res.json();
+    if(!res.ok){ err.textContent = data.error || 'Could not sign up.'; btn.disabled=false; btn.textContent='Send verification code'; return; }
+    signupEmail = email;
+    document.getElementById('suEmailShown').textContent = email;
+    document.getElementById('signupStep1').style.display = 'none';
+    document.getElementById('signupStep2').style.display = 'block';
+  }catch(e){ err.textContent = 'Could not reach the server.'; }
+  btn.disabled = false; btn.textContent = 'Send verification code';
+});
+document.getElementById('suVerifyOtpBtn').addEventListener('click', async ()=>{
+  const otp = document.getElementById('suOtp').value.trim();
+  const err = document.getElementById('suStep2Error'); err.textContent = '';
+  try{
+    const res = await fetch('/api/auth/verify-otp', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email:signupEmail, otp})});
+    const data = await res.json();
+    if(!res.ok){ err.textContent = data.error || 'Incorrect code.'; return; }
+    signupToken = data.signupToken;
+    document.getElementById('signupStep2').style.display = 'none';
+    document.getElementById('signupStep3').style.display = 'block';
+  }catch(e){ err.textContent = 'Could not reach the server.'; }
+});
+document.getElementById('suFinishBtn').addEventListener('click', async ()=>{
+  const p1 = document.getElementById('suPass1').value;
+  const p2 = document.getElementById('suPass2').value;
+  const err = document.getElementById('suStep3Error'); err.textContent = '';
+  if(p1.length < 6){ err.textContent = 'Password must be at least 6 characters.'; return; }
+  if(p1 !== p2){ err.textContent = 'Passwords do not match.'; return; }
+  try{
+    const res = await fetch('/api/auth/set-password', {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+signupToken}, body: JSON.stringify({password:p1, confirmPassword:p2})});
+    const data = await res.json();
+    if(!res.ok){ err.textContent = data.error || 'Could not create account.'; return; }
+    completeLogin(data.token, data.username, data.isAdmin, data.isSuperAdmin);
+  }catch(e){ err.textContent = 'Could not reach the server.'; }
+});
+
+function completeLogin(token, username, isAdmin, isSuperAdmin){
+  TOKEN = token; USERNAME = username; IS_ADMIN = isAdmin; IS_SUPER_ADMIN = !!isSuperAdmin;
+  localStorage.setItem('gk_token', TOKEN);
+  localStorage.setItem('gk_username', USERNAME);
+  localStorage.setItem('gk_is_admin', String(IS_ADMIN));
+  localStorage.setItem('gk_is_super_admin', String(IS_SUPER_ADMIN));
+  goToLanding();
+}
+function doLogout(msg){
+  TOKEN=''; USERNAME=''; IS_ADMIN=false; IS_SUPER_ADMIN=false; ME_ID=''; CURRENT_EVENT=null;
+  localStorage.removeItem('gk_token'); localStorage.removeItem('gk_username'); localStorage.removeItem('gk_is_admin'); localStorage.removeItem('gk_is_super_admin'); localStorage.removeItem('gk_me_id');
+  stopCamera();
+  document.getElementById('loginError').textContent = msg || '';
+  document.getElementById('loginIdentifier').value=''; document.getElementById('loginPassword').value='';
+  showScreen('screen-auth');
+}
+document.getElementById('logoutBtn').addEventListener('click', ()=>doLogout());
+document.getElementById('logoutBtn2').addEventListener('click', ()=>doLogout());
+document.getElementById('logoutBtn3').addEventListener('click', ()=>doLogout());
+
+/* ================= LANDING SCREEN ================= */
+async function goToLanding(){
+  showScreen('screen-landing');
+  document.getElementById('whoamiUser2').textContent = USERNAME;
+  const rp = document.getElementById('whoamiRole2'); rp.textContent = IS_ADMIN?'admin':'member'; rp.className='role-pill '+(IS_ADMIN?'admin':'employee');
+  document.getElementById('landingAdminButtons').style.display = IS_ADMIN ? 'flex' : 'none';
+  try{
+    EVENTS_CACHE = await api('/api/my-events');
+  }catch(e){ return; }
+  const grid = document.getElementById('eventGrid');
+  const empty = document.getElementById('landingEmpty');
+  if(EVENTS_CACHE.length === 0 && !IS_ADMIN){
+    empty.style.display='block'; grid.innerHTML=''; return;
+  }
+  empty.style.display='none';
+  let html = EVENTS_CACHE.map(e=>`
+    <div class="event-card" data-id="${e.id}">
+      <div class="ename">${escapeHtml(e.name)}</div>
+      <div class="estats"><span>${e.total} registered</span><span>·</span><span>${e.used} checked in</span></div>
+      <div style="margin-top:10px;"><span class="role-pill ${e.myRole}">${e.myRole}</span></div>
+    </div>`).join('');
+  if(IS_ADMIN){
+    html += `<div class="add-event-card" id="addEventCard"><div class="plus">+</div><div>New event</div></div>`;
+  }
+  grid.innerHTML = html;
+  grid.querySelectorAll('.event-card').forEach(c=>c.addEventListener('click', ()=>{
+    const ev = EVENTS_CACHE.find(x=>x.id===c.dataset.id);
+    enterEvent(ev);
+  }));
+  const addCard = document.getElementById('addEventCard');
+  if(addCard) addCard.addEventListener('click', ()=>{
+    document.getElementById('newEventName').value='';
+    document.getElementById('newEventModal').style.display='flex';
+  });
+}
+document.getElementById('landingBrand').addEventListener('click', goToLanding);
+document.getElementById('eventBrand').addEventListener('click', goToLanding);
+document.getElementById('teamBrand').addEventListener('click', goToLanding);
+document.getElementById('backFromEvent').addEventListener('click', goToLanding);
+document.getElementById('backFromTeam').addEventListener('click', goToLanding);
+document.getElementById('teamDetailsBtn').addEventListener('click', goToTeamDetails);
+
+document.getElementById('newEventCancel').addEventListener('click', ()=>{ document.getElementById('newEventModal').style.display='none'; });
+document.getElementById('newEventCreate').addEventListener('click', async ()=>{
+  const name = document.getElementById('newEventName').value.trim();
+  if(!name){ showToast('Enter an event name'); return; }
+  try{
+    const ev = await api('/api/events', {method:'POST', body: JSON.stringify({name})});
+    document.getElementById('newEventModal').style.display='none';
+    showToast(`Created "${name}"`);
+    await goToLanding();
+    enterEvent({...ev, myRole:'admin', total:0, used:0, pending:0});
+  }catch(e){ showToast('Error: '+e.message); }
+});
+
+/* ================= ADMIN-KEY MODAL (reusable) ================= */
+function askForAdminKey(title, sub){
+  return new Promise((resolve)=>{
+    document.getElementById('akmTitle').textContent = title;
+    document.getElementById('akmSub').textContent = sub || 'This action requires the admin secret key.';
+    document.getElementById('akmInput').value = '';
+    document.getElementById('akmError').textContent = '';
+    document.getElementById('adminKeyModal').style.display = 'flex';
+    const confirmBtn = document.getElementById('akmConfirm');
+    const cancelBtn = document.getElementById('akmCancel');
+    function cleanup(){ confirmBtn.onclick=null; cancelBtn.onclick=null; document.getElementById('adminKeyModal').style.display='none'; }
+    confirmBtn.onclick = ()=>{ const v = document.getElementById('akmInput').value; cleanup(); resolve(v); };
+    cancelBtn.onclick = ()=>{ cleanup(); resolve(null); };
+  });
+}
+
+/* ================= TEAM DETAILS SCREEN ================= */
+async function goToTeamDetails(){
+  showScreen('screen-team');
+  document.getElementById('whoamiUser3').textContent = USERNAME;
+  try{
+    const status = await api('/api/admin-key/status');
+    document.getElementById('currentKeyField').style.display = status.isSet ? 'block' : 'none';
+    document.getElementById('akNewLabel').textContent = status.isSet ? 'New secret key' : 'Set secret key';
+    document.getElementById('akStatus').textContent = status.isSet ? 'A secret key is currently set.' : 'No secret key set yet — set one now.';
+  }catch(e){}
+  loadTeamTable();
+}
+document.getElementById('akSaveBtn').addEventListener('click', async ()=>{
+  const currentKey = document.getElementById('akCurrent').value;
+  const newKey = document.getElementById('akNew').value;
+  const statusEl = document.getElementById('akStatus');
+  if(!newKey || newKey.length < 6){ statusEl.textContent = 'New key must be at least 6 characters.'; return; }
+  try{
+    await api('/api/admin-key', {method:'POST', body: JSON.stringify({currentKey, newKey})});
+    statusEl.textContent = 'Secret key saved.';
+    document.getElementById('akCurrent').value=''; document.getElementById('akNew').value='';
+    document.getElementById('currentKeyField').style.display='block';
+    document.getElementById('akNewLabel').textContent = 'New secret key';
+  }catch(e){ statusEl.textContent = 'Error: '+e.message; }
+});
+document.getElementById('tdAddBtn').addEventListener('click', async ()=>{
+  const name = document.getElementById('tdName').value.trim();
+  const email = document.getElementById('tdEmail').value.trim();
+  const password = document.getElementById('tdPassword').value;
+  const role = document.getElementById('tdRole').value;
+  const statusEl = document.getElementById('tdAddStatus');
+  if(!email.includes('@')){ statusEl.textContent = 'Enter a valid email.'; return; }
+  if(password && password.length < 6){ statusEl.textContent = 'Password must be at least 6 characters (or leave it blank).'; return; }
+  let adminKey = undefined;
+  if(role === 'admin'){
+    adminKey = await askForAdminKey('Grant admin role', `Adding "${name||email}" as a global admin requires the admin secret key.`);
+    if(adminKey === null) return;
+  }
+  try{
+    await api('/api/team', {method:'POST', body: JSON.stringify({username:name, email, password: password||undefined, role, adminKey})});
+    statusEl.textContent = password ? 'Added — they can log in immediately.' : 'Added to directory — they can sign up themselves now.';
+    document.getElementById('tdName').value=''; document.getElementById('tdEmail').value=''; document.getElementById('tdPassword').value=''; document.getElementById('tdRole').value='member';
+    loadTeamTable();
+  }catch(e){ statusEl.textContent = 'Error: '+e.message; }
+});
+async function loadTeamTable(){
+  const wrap = document.getElementById('teamTableWrap');
+  wrap.innerHTML = '<div class="empty">Loading…</div>';
+  try{
+    TEAM_CACHE = await api('/api/team');
+  }catch(e){ wrap.innerHTML = '<div class="empty">Could not load team.</div>'; return; }
+  if(TEAM_CACHE.length===0){ wrap.innerHTML='<div class="empty">Nobody in the directory yet.</div>'; return; }
+  wrap.innerHTML = `<table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Global role</th><th></th></tr></thead><tbody>${
+    TEAM_CACHE.map(u=>{
+      const roleLabel = u.is_super_admin ? 'main admin' : (u.is_admin ? 'admin' : 'member');
+      const rolePillClass = u.is_admin ? 'admin' : 'employee';
+      let actions = '';
+      if(u.is_super_admin){
+        actions = '<span class="tok">Protected — cannot be changed</span>';
+      } else if(u.username === USERNAME){
+        actions = '<span class="tok">(you)</span>';
+      } else if(u.is_admin){
+        // demoting/removing an existing admin is main-admin-only
+        actions = IS_SUPER_ADMIN ? `
+          <button class="icon-btn" data-toggle-admin="${u.id}" data-isadmin="1">Remove admin</button>
+          <button class="icon-btn danger" data-remove="${u.id}">Remove</button>` : `<span class="tok">Only the main admin can change this</span>`;
+      } else {
+        // promoting a member, or removing a member entirely: open to any admin
+        actions = `
+          <button class="icon-btn" data-toggle-admin="${u.id}" data-isadmin="0">Make admin</button>
+          <button class="icon-btn danger" data-remove="${u.id}">Remove</button>`;
+      }
+      return `
+    <tr>
+      <td>${escapeHtml(u.username)}</td>
+      <td class="tok">${escapeHtml(u.email||'—')}</td>
+      <td>${u.verified ? `<span class="pill pill-used">Active</span>` : `<span class="pill pill-unused">Not signed up yet</span>`}</td>
+      <td><span class="role-pill ${rolePillClass}">${roleLabel}</span></td>
+      <td>${actions}</td>
+    </tr>`;
+    }).join('')
+  }</tbody></table>`;
+  wrap.querySelectorAll('[data-toggle-admin]').forEach(b=>b.addEventListener('click', async ()=>{
+    const makeAdmin = b.dataset.isadmin !== '1';
+    const key = await askForAdminKey(makeAdmin?'Promote to admin':'Remove admin access', 'Enter the admin secret key to confirm.');
+    if(key===null) return;
+    try{
+      await api(`/api/team/${b.dataset.toggleAdmin}`, {method:'PATCH', body: JSON.stringify({isAdmin: makeAdmin, adminKey: key})});
+      showToast(makeAdmin?'Promoted to admin':'Admin access removed');
+      loadTeamTable();
+    }catch(e){ showToast('Error: '+e.message); }
+  }));
+  wrap.querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click', async ()=>{
+    if(!confirm('Remove this person from the directory entirely? They will lose access to every event.')) return;
+    try{ await api(`/api/team/${b.dataset.remove}`, {method:'DELETE'}); showToast('Removed'); loadTeamTable(); }
+    catch(e){ showToast('Error: '+e.message); }
+  }));
+}
+
+/* ================= EVENT WORKSPACE ================= */
+function enterEvent(ev){
+  CURRENT_EVENT = ev;
+  showScreen('screen-event');
+  document.getElementById('eventBrandName').textContent = ev.name;
+  document.getElementById('whoamiUser').textContent = USERNAME;
+  const rp = document.getElementById('whoamiRole'); rp.textContent = ev.myRole; rp.className='role-pill '+ev.myRole;
+
+  document.querySelectorAll('#mainTabs button').forEach(btn=>{
+    const need = btn.dataset.minrole; // scanner < employee < admin
+    let allowed = false;
+    if(ev.myRole === 'admin') allowed = true;
+    else if(ev.myRole === 'employee') allowed = (need === 'scanner' || need === 'employee');
+    else if(ev.myRole === 'scanner') allowed = (need === 'scanner');
+    btn.style.display = allowed ? '' : 'none';
+  });
+  const firstVisible = Array.from(document.querySelectorAll('#mainTabs button')).find(b=>b.style.display !== 'none');
+  document.querySelectorAll('#mainTabs button').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  if(firstVisible){ firstVisible.classList.add('active'); document.getElementById('view-'+firstVisible.dataset.view).classList.add('active'); }
+  onEventTabChange(firstVisible ? firstVisible.dataset.view : 'scan');
+}
+document.querySelectorAll('#mainTabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    if(btn.style.display === 'none') return;
+    document.querySelectorAll('#mainTabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    onEventTabChange(btn.dataset.view);
+  });
+});
+function onEventTabChange(view){
+  if(view==='roster') loadRoster();
+  if(view==='admin') refreshStats();
+  if(view==='integrations') fillIntegrationsTab();
+  if(view==='members') loadMembersTab();
+}
+
+document.getElementById('saveEventBtn').addEventListener('click', async ()=>{
+  const name = document.getElementById('eventNameInput').value.trim();
+  if(!name){ showToast('Enter a name'); return; }
+  const key = await askForAdminKey('Rename event', `Renaming "${CURRENT_EVENT.name}" requires the admin secret key.`);
+  if(key===null) return;
+  try{
+    const updated = await api(`/api/events/${CURRENT_EVENT.id}`, {method:'PATCH', body: JSON.stringify({name, adminKey:key})});
+    CURRENT_EVENT.name = updated.name;
+    document.getElementById('eventBrandName').textContent = updated.name;
+    showToast('Event renamed');
+    fillIntegrationsTab();
+  }catch(e){ showToast('Error: '+e.message); }
+});
+
+async function refreshStats(){
+  const s = await api('/api/stats', {}, true);
+  document.getElementById('statTotal').textContent = s.total;
+  document.getElementById('statUsed').textContent = s.used;
+  document.getElementById('statPending').textContent = s.pending;
+  document.getElementById('eventNameInput').value = CURRENT_EVENT.name;
+}
+
+document.getElementById('addOneBtn').addEventListener('click', async ()=>{
+  const name = document.getElementById('oneName').value.trim();
+  const id = document.getElementById('oneId').value.trim();
+  const email = document.getElementById('oneEmail').value.trim();
+  if(!name){ showToast('Enter a name first'); return; }
+  const btn = document.getElementById('addOneBtn'); btn.disabled = true; btn.textContent = 'Generating & sending…';
+  const statusEl = document.getElementById('oneStatus');
+  try{
+    const r = await api('/api/students', {method:'POST', body: JSON.stringify({name, id, email})}, true);
+    if(r.mailStatus === 'sent') statusEl.textContent = `✓ Pass created and emailed to ${email}.`;
+    else if(r.mailStatus === 'skipped') statusEl.textContent = `Pass created (no email address given — nothing sent).`;
+    else statusEl.textContent = `Pass created, but the email failed to send: ${r.mailError}`;
+    document.getElementById('oneName').value=''; document.getElementById('oneId').value=''; document.getElementById('oneEmail').value='';
+    refreshStats();
+  }catch(e){ statusEl.textContent = 'Error: '+e.message; }
+  btn.disabled = false; btn.textContent = 'Generate pass & email it';
+});
+
+document.getElementById('bulkAddBtn').addEventListener('click', async ()=>{
+  const raw = document.getElementById('bulkText').value.trim();
+  if(!raw){ showToast('Paste some rows first'); return; }
+  const rows = raw.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+    const [name,id,email] = l.split(',').map(p=>p.trim());
+    return {name,id,email};
+  });
+  const btn = document.getElementById('bulkAddBtn'); btn.disabled = true; btn.textContent = 'Processing…';
+  const statusEl = document.getElementById('bulkStatus');
+  try{
+    const r = await api('/api/students/bulk', {method:'POST', body: JSON.stringify({rows})}, true);
+    const sent = r.results.filter(x=>x.mailStatus==='sent').length;
+    const failed = r.results.filter(x=>String(x.mailStatus).startsWith('failed')).length;
+    statusEl.textContent = `Created ${r.created} pass(es) — ${sent} emailed successfully${failed?`, ${failed} email(s) failed (see Roster)`:''}.`;
+    document.getElementById('bulkText').value='';
+    refreshStats();
+  }catch(e){ statusEl.textContent = 'Error: '+e.message; }
+  btn.disabled = false; btn.textContent = 'Generate & email all';
+});
+
+async function loadRoster(){
+  const wrap = document.getElementById('rosterTableWrap');
+  wrap.innerHTML = '<div class="empty">Loading roster…</div>';
+  const rows = await api('/api/students', {}, true);
+  if(rows.length===0){ wrap.innerHTML = '<div class="empty">No registrants yet in this event.</div>'; return; }
+  const body = rows.map(r=>`
+    <tr>
+      <td>${escapeHtml(r.name)}</td>
+      <td class="tok">${escapeHtml(r.student_id||'—')}</td>
+      <td class="tok">${escapeHtml(r.email||'—')}</td>
+      <td class="tok mono">${r.token}</td>
+      <td>${r.status==='used' ? `<span class="pill pill-used">Checked in</span>` : `<span class="pill pill-unused">Not arrived</span>`}</td>
+      <td>${r.mail_sent ? `<span class="pill pill-used">Emailed</span>` : r.mail_error ? `<span class="pill pill-fail">Failed</span>` : `<span class="pill pill-unused">No email</span>`}</td>
+      <td class="tok">${r.used_at ? new Date(r.used_at).toLocaleTimeString() : '—'}</td>
+      <td>
+        ${r.email ? `<button class="icon-btn" data-resend="${r.token}">Resend</button>` : ''}
+        ${IS_ADMIN ? `<button class="icon-btn" data-delete-entry="${r.token}" data-name="${escapeHtml(r.name)}">Delete</button>` : ''}
+      </td>
+    </tr>`).join('');
+  wrap.innerHTML = `<table><thead><tr><th>Name</th><th>ID</th><th>Email</th><th>Pass code</th><th>Status</th><th>Email</th><th>Checked in</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+  wrap.querySelectorAll('[data-resend]').forEach(b=>b.addEventListener('click', async ()=>{
+    b.disabled = true; b.textContent = 'Sending…';
+    try{ await api(`/api/students/${b.dataset.resend}/resend`, {method:'POST'}, true); showToast('Email resent'); loadRoster(); }
+    catch(e){ showToast('Resend failed: '+e.message); b.disabled=false; b.textContent='Resend'; }
+  }));
+  // Deleting a single roster entry uses the exact same admin + secret-key
+  // protection as "Clear this event's data" — just scoped to one row.
+  wrap.querySelectorAll('[data-delete-entry]').forEach(b=>b.addEventListener('click', async ()=>{
+    const token = b.dataset.deleteEntry, name = b.dataset.name;
+    if(!confirm(`Permanently remove "${name}" from this event's roster? This can't be undone.`)) return;
+    const key = await askForAdminKey('Delete roster entry', `Removing "${name}" requires the admin secret key.`);
+    if(key===null) return;
+    try{
+      await api(`/api/students/${token}`, {method:'DELETE', body: JSON.stringify({adminKey:key})}, true);
+      showToast('Entry removed'); loadRoster(); refreshStats();
+    }catch(e){ showToast('Error: '+e.message); }
+  }));
+}
+document.getElementById('refreshRosterBtn').addEventListener('click', loadRoster);
+document.getElementById('exportCsvBtn').addEventListener('click', async ()=>{
+  try{
+    const res = await fetch(`/api/export.csv?eventId=${encodeURIComponent(CURRENT_EVENT.id)}`, { headers: { 'Authorization': 'Bearer '+TOKEN } });
+    if(!res.ok) throw new Error('Export failed');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'gatekeep-roster.csv'; a.click();
+    URL.revokeObjectURL(url);
+  }catch(e){ showToast('Export failed: '+e.message); }
+});
+document.getElementById('resetEventBtn').addEventListener('click', async ()=>{
+  if(!confirm(`This permanently clears all registrants and check-in data for "${CURRENT_EVENT.name}" only. Continue?`)) return;
+  const key = await askForAdminKey('Clear event data', `Clearing "${CURRENT_EVENT.name}" requires the admin secret key.`);
+  if(key===null) return;
+  try{
+    await api('/api/reset', {method:'POST', body: JSON.stringify({adminKey:key})}, true);
+    showToast('Event data cleared'); loadRoster(); refreshStats();
+  }catch(e){ showToast('Error: '+e.message); }
+});
+
+async function fillIntegrationsTab(){
+  document.getElementById('intEventName').textContent = CURRENT_EVENT.name;
+  document.getElementById('intEventId').textContent = CURRENT_EVENT.id;
+  document.getElementById('intUrl').textContent = window.location.origin + '/api/students';
+}
+document.getElementById('copyUrl').addEventListener('click', ()=>{ navigator.clipboard.writeText(document.getElementById('intUrl').textContent); showToast('Copied'); });
+document.getElementById('copyEventId').addEventListener('click', ()=>{ navigator.clipboard.writeText(document.getElementById('intEventId').textContent); showToast('Copied'); });
+document.getElementById('revealKey').addEventListener('click', (e)=>{
+  const el = document.getElementById('intKey');
+  if(el.textContent.includes('•')){ el.textContent = 'Bearer '+TOKEN; e.target.textContent = 'Hide'; }
+  else { el.textContent = 'Bearer ••••••••'; e.target.textContent = 'Show'; }
+});
+
+/* ---------- Members tab: admin+employee can add, only admin can manage existing ---------- */
+async function loadMembersTab(){
+  try{ TEAM_CACHE = await api('/api/team'); }catch(e){}
+
+  // Can't add someone who's already a global admin (they're already a
+  // de-facto member of every event) or yourself.
+  const addable = TEAM_CACHE.filter(u => !u.is_admin && u.id !== ME_ID);
+  const sel = document.getElementById('memberPersonSelect');
+  sel.innerHTML = addable.length
+    ? addable.map(u=>`<option value="${u.id}">${escapeHtml(u.username)} (${escapeHtml(u.email||'no email')})</option>`).join('')
+    : `<option value="">No one available to add</option>`;
+
+  // Employees can only add scanners - admins can add either.
+  const roleSel = document.getElementById('memberRoleSelect');
+  roleSel.innerHTML = IS_ADMIN
+    ? `<option value="employee">Employee (register, roster, scan)</option><option value="scanner">Scanner (gate scanner only)</option>`
+    : `<option value="scanner">Scanner (gate scanner only)</option>`;
+
+  const wrap = document.getElementById('membersTableWrap');
+  wrap.innerHTML = '<div class="empty">Loading…</div>';
+  let members = [];
+  try{ members = await api(`/api/events/${CURRENT_EVENT.id}/members`); }catch(e){}
+  if(members.length===0){ wrap.innerHTML = '<div class="empty">Nobody assigned to this event yet.</div>'; return; }
+  wrap.innerHTML = `<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th></th></tr></thead><tbody>${
+    members.map(m=>`
+    <tr>
+      <td>${escapeHtml(m.username)}</td>
+      <td class="tok">${escapeHtml(m.email||'—')}</td>
+      <td><span class="role-pill ${m.role}">${m.role}</span></td>
+      <td>${(IS_ADMIN && !m.is_admin) ? `
+        <button class="icon-btn" data-swap="${m.id}" data-role="${m.role}">Make ${m.role==='employee'?'scanner':'employee'}</button>
+        <button class="icon-btn danger" data-removemem="${m.id}">Remove</button>` : (m.is_admin ? '<span class="tok">Managed via Team Details</span>' : '')}
+      </td>
+    </tr>`).join('')
+  }</tbody></table>`;
+  wrap.querySelectorAll('[data-swap]').forEach(b=>b.addEventListener('click', async ()=>{
+    const newRole = b.dataset.role==='employee' ? 'scanner' : 'employee';
+    try{ await api(`/api/events/${CURRENT_EVENT.id}/members/${b.dataset.swap}`, {method:'PATCH', body: JSON.stringify({role:newRole})}); showToast('Role updated'); loadMembersTab(); }
+    catch(e){ showToast('Error: '+e.message); }
+  }));
+  wrap.querySelectorAll('[data-removemem]').forEach(b=>b.addEventListener('click', async ()=>{
+    try{ await api(`/api/events/${CURRENT_EVENT.id}/members/${b.dataset.removemem}`, {method:'DELETE'}); showToast('Removed from event'); loadMembersTab(); }
+    catch(e){ showToast('Error: '+e.message); }
+  }));
+}
+document.getElementById('memberAddBtn').addEventListener('click', async ()=>{
+  const userId = document.getElementById('memberPersonSelect').value;
+  const role = document.getElementById('memberRoleSelect').value;
+  const statusEl = document.getElementById('memberAddStatus');
+  if(!userId){ statusEl.textContent = 'Add someone to Team Details first.'; return; }
+  try{
+    await api(`/api/events/${CURRENT_EVENT.id}/members`, {method:'POST', body: JSON.stringify({userId, role})});
+    statusEl.textContent = 'Added.';
+    loadMembersTab();
+  }catch(e){ statusEl.textContent = 'Error: '+e.message; }
+});
+
+/* ================= SCANNER (unchanged logic from before) ================= */
+let stream = null, scanning = false, camPaused = false, resumeTimer = null;
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx2d = canvas.getContext('2d', { willReadFrequently: true });
+const camSelect = document.getElementById('camSelect');
+const camDiag = document.getElementById('camDiag');
+function setDiag(msg){ camDiag.textContent = msg || ''; }
+
+let audioCtx = null;
+function unlockAudio(){ try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume(); }catch(e){} }
+function beep(freq, duration){
+  if(!audioCtx) return;
+  try{
+    const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+    osc.frequency.value = freq; osc.connect(gain); gain.connect(audioCtx.destination);
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    osc.start(); osc.stop(audioCtx.currentTime + duration);
+  }catch(e){}
+}
+
+async function populateCamList(){
+  try{
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cams = devices.filter(d=>d.kind === 'videoinput');
+    camSelect.innerHTML = '';
+    if(cams.length > 1){
+      cams.forEach((c,i)=>{ const opt=document.createElement('option'); opt.value=c.deviceId; opt.textContent=c.label||`Camera ${i+1}`; camSelect.appendChild(opt); });
+      camSelect.style.display = 'inline-block';
+    } else { camSelect.style.display = 'none'; }
+  }catch(e){}
+}
+async function startCameraWithDeviceId(deviceId){
+  const attempts = [];
+  if(deviceId) attempts.push({ video: { deviceId: { exact: deviceId } } });
+  attempts.push({ video: { facingMode: { ideal: 'environment' } } });
+  attempts.push({ video: true });
+  let lastErr = null;
+  for(const constraints of attempts){ try{ return await navigator.mediaDevices.getUserMedia(constraints); }catch(e){ lastErr = e; } }
+  throw lastErr;
+}
+document.getElementById('camToggleBtn').addEventListener('click', async ()=>{
+  unlockAudio();
+  // Prime vibration permission on this real user tap — many Android browsers
+  // silently ignore navigator.vibrate() calls that aren't traced back to a
+  // direct user gesture, and our actual vibrate() calls happen later inside
+  // an async scan/verify flow, which some browsers don't count as "direct".
+  if(navigator.vibrate){ try{ navigator.vibrate(1); }catch(e){} }
+  if(scanning){ stopCamera(); return; }
+  setDiag('');
+  if(typeof jsQR !== 'function'){ setDiag('The QR decoder failed to load. Try refreshing the page.'); return; }
+  if(!window.isSecureContext){ setDiag('Camera needs a secure (https) connection.'); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ setDiag('This browser does not expose camera access here.'); return; }
+  const btn = document.getElementById('camToggleBtn'); btn.disabled = true; btn.textContent = 'Requesting camera…';
+  try{
+    stream = await startCameraWithDeviceId(camSelect.value || null);
+    video.srcObject = stream; await video.play();
+    scanning = true; camPaused = false; btn.textContent = 'Stop camera';
+    await populateCamList();
+    requestAnimationFrame(scanLoop);
+  }catch(e){
+    let msg = 'Camera unavailable — use the manual code entry below.';
+    if(e && e.name === 'NotAllowedError') msg = 'Camera permission was denied.';
+    else if(e && e.name === 'NotFoundError') msg = 'No camera was found on this device.';
+    else if(e && e.name === 'NotReadableError') msg = 'The camera is already in use by another app or tab.';
+    setDiag(msg); btn.textContent = 'Start camera';
+  }
+  btn.disabled = false;
+});
+camSelect.addEventListener('change', async ()=>{ if(!scanning) return; stopCamera(); document.getElementById('camToggleBtn').click(); });
+function stopCamera(){
+  scanning = false; camPaused = false; clearTimeout(resumeTimer);
+  const w = document.getElementById('scanNextWrap'); if(w) w.style.display = 'none';
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+  const btn = document.getElementById('camToggleBtn'); if(btn) btn.textContent = 'Start camera';
+}
+if(navigator.mediaDevices && navigator.mediaDevices.enumerateDevices){ populateCamList(); }
+// Stop the camera decode loop the instant a code is detected, so we don't
+// burn frames re-decoding the same QR while the (async) verify call is in
+// flight. This does NOT start the 3s "read the result" countdown — that
+// only starts once the result has actually rendered on screen, see
+// resumeCountdownAfterResult() below.
+function haltScanningForVerify(){
+  camPaused = true;
+  clearTimeout(resumeTimer);
+}
+// Called once verifyToken has finished and the result panel is showing.
+// This is what actually starts the 3-second "let staff read it" window.
+function resumeCountdownAfterResult(){
+  document.getElementById('scanNextWrap').style.display = 'block';
+  clearTimeout(resumeTimer); resumeTimer = setTimeout(resumeScanning, 3000);
+}
+function resumeScanning(){ camPaused = false; document.getElementById('scanNextWrap').style.display = 'none'; clearTimeout(resumeTimer); }
+document.getElementById('scanNextBtn').addEventListener('click', resumeScanning);
+function scanLoop(){
+  if(!scanning) return;
+  try{
+    if(!camPaused && video.readyState === video.HAVE_ENOUGH_DATA){
+      const maxW = 480;
+      const scale = video.videoWidth > maxW ? maxW / video.videoWidth : 1;
+      canvas.width = Math.round(video.videoWidth * scale); canvas.height = Math.round(video.videoHeight * scale);
+      ctx2d.drawImage(video,0,0,canvas.width,canvas.height);
+      const imgData = ctx2d.getImageData(0,0,canvas.width,canvas.height);
+      const code = jsQR(imgData.data, imgData.width, imgData.height);
+      if(code && code.data){ haltScanningForVerify(); verifyToken(code.data.trim(), true); }
+    }
+  }catch(err){ console.error('scanLoop error', err); showToast('Scanner error: '+err.message); stopCamera(); return; }
+  requestAnimationFrame(scanLoop);
+}
+document.getElementById('manualVerifyBtn').addEventListener('click', ()=>{
+  const val = document.getElementById('manualToken').value.trim();
+  if(!val){ showToast('Enter a code'); return; }
+  verifyToken(val);
+});
+document.getElementById('manualToken').addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('manualVerifyBtn').click(); });
+function vibrate(pattern){ if(navigator.vibrate){ try{ navigator.vibrate(pattern); }catch(e){} } }
+
+async function verifyToken(token, fromCamera){
+  const panel = document.getElementById('resultPanel');
+  const title = document.getElementById('resultTitle');
+  const sub = document.getElementById('resultSub');
+  const meta = document.getElementById('resultMeta');
+  panel.className='result-panel state-idle'; title.textContent='Checking…'; sub.textContent=''; meta.textContent='';
+  try{
+    const r = await api('/api/verify', {method:'POST', body: JSON.stringify({token})}, true);
+    if(r.result === 'invalid'){
+      panel.className='result-panel state-invalid'; title.textContent='Invalid pass';
+      sub.textContent='This code was not found in the registered roster.'; meta.textContent=token;
+      vibrate(160); beep(140, 0.25);
+    }else if(r.result === 'wrong-event'){
+      panel.className='result-panel state-invalid'; title.textContent='Wrong event';
+      sub.textContent='This pass was issued for a different event and is not valid here.'; meta.textContent=token;
+      vibrate(160); beep(140, 0.25);
+    }else if(r.result === 'already'){
+      panel.className='result-panel state-used'; title.textContent='Already scanned';
+      sub.textContent=`${r.record.name} was already checked in.`;
+      meta.textContent=`Checked in at ${new Date(r.record.used_at).toLocaleTimeString()}`;
+      vibrate([90,70,90,70,90]); beep(220, 0.12); setTimeout(()=>beep(220,0.12), 180);
+    }else{
+      panel.className='result-panel state-verified'; title.textContent='Verified — entry granted';
+      sub.textContent=`${r.record.name}${r.record.student_id ? ' · '+r.record.student_id : ''}`;
+      meta.textContent=`Pass ${r.record.token}`;
+      vibrate(70); beep(880, 0.15);
+    }
+    // Only now, with the result actually painted, start the 3s hold before
+    // the camera resumes decoding — this is what fixes the "not well timed"
+    // scan, which previously started its countdown before this result even
+    // rendered (verifyToken is async; the old code raced it).
+    if(fromCamera) resumeCountdownAfterResult();
+  }catch(e){
+    panel.className='result-panel state-invalid'; title.textContent='Error'; sub.textContent=e.message;
+    if(fromCamera) resumeCountdownAfterResult();
+  }
+  document.getElementById('manualToken').value='';
+}
+
+/* ================= BOOT ================= */
+async function boot(){
+  try{
+    const me = await api('/api/auth/me');
+    USERNAME = me.username; IS_ADMIN = me.isAdmin; IS_SUPER_ADMIN = !!me.isSuperAdmin; ME_ID = me.id;
+    localStorage.setItem('gk_username', USERNAME); localStorage.setItem('gk_is_admin', String(IS_ADMIN)); localStorage.setItem('gk_is_super_admin', String(IS_SUPER_ADMIN)); localStorage.setItem('gk_me_id', ME_ID);
+    await goToLanding();
+  }catch(e){ showScreen('screen-auth'); }
+}
+if(TOKEN){ boot(); } else { showScreen('screen-auth'); }
+window.addEventListener('beforeunload', ()=>{ if(stream) stream.getTracks().forEach(t=>t.stop()); });
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('/service-worker.js').catch(()=>{}); });
+}
+</script>
+</body>
+</html>
